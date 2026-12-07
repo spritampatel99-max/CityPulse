@@ -1,5 +1,5 @@
 Django==4.2.*
-djangorestframework==3.15.*
+djangorestframework==3.18.*
 django-filter==24.*
 django-cors-headers==4.*
 drf-spectacular==0.27.*
