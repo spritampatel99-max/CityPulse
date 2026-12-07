@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 
 import { AppShell } from "@/components/app/app-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 
 interface Provider {
   name: string;
@@ -29,6 +30,7 @@ interface Message {
 
 export default function AIPage() {
   const [providers, setProviders] = useState<Provider[]>([]);
+  const [providerState, setProviderState] = useState<"loading" | "ok" | "auth" | "error">("loading");
   const [selectedProvider, setSelectedProvider] = useState<string>("ollama");
   const [sessions, setSessions] = useState<Session[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<number | null>(null);
@@ -62,10 +64,14 @@ export default function AIPage() {
         const data = await api.get<{ providers: Provider[] }>("/ai/providers/");
         if (!active) return;
         setProviders(data.providers);
+        setProviderState("ok");
         const configured = data.providers.find((p) => p.configured);
         setSelectedProvider((current) => (configured && current === "ollama" ? configured.name : current));
-      } catch {
-        if (active) setProviders([]);
+      } catch (err) {
+        if (active) {
+          setProviders([]);
+          setProviderState(err instanceof ApiError && (err.status === 401 || err.status === 403) ? "auth" : "error");
+        }
       }
       try {
         const data = await api.get<{ sessions: Session[] }>("/ai/sessions/");
@@ -159,11 +165,19 @@ export default function AIPage() {
                   </option>
                 ))}
               </select>
-              {!hasConfigured && !ollamaAvailable && (
+              {providerState === "auth" ? (
+                <p className="text-xs text-muted-foreground">
+                  Sign in to use AI chat. <Link href="/login" className="underline">Log in</Link>
+                </p>
+              ) : providerState === "error" ? (
+                <p className="text-xs text-muted-foreground">
+                  Could not load AI providers. Check that the API is running and try again.
+                </p>
+              ) : !hasConfigured && !ollamaAvailable ? (
                 <p className="text-xs text-muted-foreground">
                   No provider keys configured. Add GOOGLE_AI_STUDIO_API_KEY, OPENROUTER_API_KEY, or GROQ_API_KEY to backend/.env. Ollama runs locally at http://localhost:11434.
                 </p>
-              )}
+              ) : null}
             </CardContent>
           </Card>
 
