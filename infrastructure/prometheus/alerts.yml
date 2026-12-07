@@ -1,0 +1,28 @@
+groups:
+  - name: citypulse
+    rules:
+      - alert: CityPulseApiDown
+        expr: up{job="citypulse-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: CityPulse API is down
+          description: The API has not been scrapeable for 2 minutes.
+
+      - alert: CityPulseHigh5xxRate
+        expr: sum(rate(django_http_responses_total_by_status_total{status=~"5.."}[5m])) / clamp_min(sum(rate(django_http_responses_total_by_status_total[5m])), 0.001) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than 5% of API responses are 5xx
+          description: Check the backend logs for the failing endpoints.
+
+      - alert: CityPulseSlowResponses
+        expr: histogram_quantile(0.95, sum(rate(django_http_requests_latency_including_middlewares_seconds_bucket[5m])) by (le)) > 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: API p95 latency is above 2 seconds

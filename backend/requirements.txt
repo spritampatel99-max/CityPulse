@@ -14,3 +14,4 @@ celery==5.4.*
 redis==5.*
 pytest==9.*
 pytest-django==4.*
+pytest-env==1.*

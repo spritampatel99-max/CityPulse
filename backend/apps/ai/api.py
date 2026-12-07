@@ -6,6 +6,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.cities.models import City
@@ -111,6 +112,8 @@ class ProvidersView(APIView):
 class ChatView(APIView):
     """Send a message and get an AI response."""
     permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "ai"
 
     def post(self, request):
         provider_name = request.data.get("provider", "ollama")
@@ -120,6 +123,12 @@ class ChatView(APIView):
         if not message:
             return Response(
                 {"error": {"code": "empty_message", "message": "Message is required."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if len(message) > 4000:
+            return Response(
+                {"error": {"code": "message_too_long", "message": "Messages are limited to 4000 characters."}},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -154,14 +163,15 @@ class ChatView(APIView):
         # Save user message
         ChatMessage.objects.create(session=session, role="user", content=message)
 
-        # Build message history, grounded in the city's stored data.
+        # Build message history, grounded in the city's stored data. Only the
+        # most recent messages are sent so long chats cannot grow without bound.
         city = request.user.city or City.objects.filter(is_active=True).order_by("id").first()
         system = SYSTEM_PROMPT
         if city is not None:
             system = f"{SYSTEM_PROMPT}\n\nCurrent city data:\n{_city_context(city)}"
+        recent = list(session.messages.all().order_by("-created_at")[:20])[::-1]
         history = [{"role": "system", "content": system}] + [
-            {"role": m.role, "content": m.content}
-            for m in session.messages.all().order_by("created_at")
+            {"role": m.role, "content": m.content} for m in recent
         ]
 
         # Call provider
