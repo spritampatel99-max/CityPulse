@@ -49,6 +49,7 @@ export default function LoginPage() {
         <Button type="submit" className="w-full" disabled={isSubmitting}>{isSubmitting ? "Signing in..." : "Sign in"}</Button>
       </form>
       <p className="mt-4 text-sm text-muted-foreground">No account? <Link className="text-primary" href="/register">Create one</Link></p>
+      <p className="mt-2 text-sm text-muted-foreground">Forgot your password? <Link className="text-primary" href="/forgot-password">Reset it</Link></p>
       <p className="mt-2 text-sm"><Link className="text-primary" href="/">Back to home</Link></p>
     </main>
   );

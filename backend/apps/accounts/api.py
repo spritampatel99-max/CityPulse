@@ -1,4 +1,12 @@
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, password_validation
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.mail import send_mail
+from django.utils import timezone
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework import serializers, status, viewsets
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -81,8 +89,6 @@ class LoginView(APIView):
         if user is None or not user.is_active:
             return Response({"detail": "Invalid credentials."}, status=status.HTTP_401_UNAUTHORIZED)
         login(request, user)
-        from django.utils import timezone
-
         user.last_login_at = timezone.now()
         user.save(update_fields=["last_login_at"])
         return Response(UserSerializer(user).data)
@@ -101,6 +107,61 @@ class CsrfView(APIView):
         from django.middleware.csrf import get_token
 
         return Response({"csrfToken": get_token(request)})
+
+
+class PasswordResetView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
+
+    def post(self, request):
+        email = (request.data.get("email") or "").strip()
+        # The same answer is returned whether or not the account exists, so
+        # this endpoint cannot be used to enumerate users.
+        detail = "If an account with that email exists, a reset link has been sent."
+        user = User.objects.filter(email__iexact=email, is_active=True).first() if email else None
+        if user is not None:
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            link = f"{settings.FRONTEND_BASE_URL.rstrip('/')}/reset-password/{uid}/{token}"
+            send_mail(
+                "Reset your CityPulse password",
+                f"Open this link to choose a new password:\n\n{link}\n\nIf you did not request this, you can ignore this email.",
+                settings.DEFAULT_FROM_EMAIL,
+                [user.email],
+                fail_silently=True,
+            )
+        return Response({"detail": detail})
+
+
+class PasswordResetConfirmView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
+
+    def post(self, request):
+        uid = request.data.get("uid") or ""
+        token = request.data.get("token") or ""
+        password = request.data.get("password") or ""
+        try:
+            user = User.objects.get(pk=force_str(urlsafe_base64_decode(uid)))
+        except (User.DoesNotExist, ValueError, TypeError, OverflowError):
+            user = None
+        if user is None or not default_token_generator.check_token(user, token):
+            return Response(
+                {"error": {"code": "invalid_token", "message": "This reset link is invalid or has expired."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            validate_password(password, user)
+        except DjangoValidationError as exc:
+            return Response(
+                {"error": {"code": "weak_password", "message": " ".join(exc.messages)}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        user.set_password(password)
+        user.save(update_fields=["password"])
+        return Response({"detail": "Password updated. You can now sign in."})
 
 
 class MeView(APIView):

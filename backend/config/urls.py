@@ -5,7 +5,7 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 
-from apps.accounts.api import AdminUserViewSet, CsrfView, LoginView, LogoutView, MeView, RegisterView
+from apps.accounts.api import AdminUserViewSet, CsrfView, LoginView, LogoutView, MeView, PasswordResetConfirmView, PasswordResetView, RegisterView
 from apps.analytics.api import AdminAnalyticsView, AdminDashboardView, AnalyticsExportView, AnalyticsSummaryView
 from apps.audit.api import AuditLogViewSet
 from apps.cities.api import CityViewSet, DepartmentViewSet, LocationViewSet, PublicFacilityViewSet
@@ -48,6 +48,8 @@ urlpatterns = [
     path("api/v1/auth/login/", LoginView.as_view()),
     path("api/v1/auth/logout/", LogoutView.as_view()),
     path("api/v1/auth/csrf/", CsrfView.as_view()),
+    path("api/v1/auth/password-reset/", PasswordResetView.as_view()),
+    path("api/v1/auth/password-reset/confirm/", PasswordResetConfirmView.as_view()),
     path("api/v1/users/me/", MeView.as_view()),
     path("api/v1/weather/current/", WeatherCurrentView.as_view()),
     path("api/v1/weather/forecast/", WeatherForecastView.as_view()),
