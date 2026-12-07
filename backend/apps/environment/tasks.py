@@ -57,12 +57,18 @@ def sync_air_quality(city_id):
         records = 0
         for entry in locations[:10]:
             station, _ = AirQualityStation.objects.get_or_create(provider=provider, external_id=str(entry.get("id")), defaults={"city": city, "name": entry.get("name") or f"OpenAQ station {entry.get('id')}", "source": "OpenAQ"})
+            # OpenAQ v3 latest measurements reference sensorsId; the parameter
+            # name and unit live on the location's sensors list.
+            sensors = {sensor.get("id"): (sensor.get("parameter") or {}) for sensor in entry.get("sensors") or []}
             for result in fetch_latest(entry.get("id"), provider=provider):
-                parameter = (result.get("parameter") or {}).get("name") if isinstance(result.get("parameter"), dict) else result.get("parameter")
+                parameter_info = sensors.get(result.get("sensorsId"), {})
+                inline = result.get("parameter")
+                inline_name = inline.get("name") if isinstance(inline, dict) else inline
+                parameter = parameter_info.get("name") or inline_name
                 measured_at = parse_datetime(((result.get("datetime") or {}).get("utc") or "")) if isinstance(result.get("datetime"), dict) else None
                 if not parameter or measured_at is None:
                     continue
-                AirQualityObservation.objects.update_or_create(station=station, parameter=parameter, measured_at=measured_at, defaults={"provider": provider, "value": result.get("value"), "unit": result.get("unit") or "", "retrieved_at": timezone.now(), "data_source": "provider", "raw_payload": result})
+                AirQualityObservation.objects.update_or_create(station=station, parameter=parameter, measured_at=measured_at, defaults={"provider": provider, "value": result.get("value"), "unit": result.get("unit") or parameter_info.get("units") or "", "retrieved_at": timezone.now(), "data_source": "provider", "raw_payload": result})
                 records += 1
         _finish(job, "success")
         return {"status": "success", "records": records, "stations": min(len(locations), 10)}

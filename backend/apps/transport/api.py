@@ -90,4 +90,11 @@ class TrafficHistoryView(viewsets.ReadOnlyModelViewSet):
 
     queryset = TrafficObservation.objects.select_related("provider").order_by("-observed_at")
     serializer_class = TrafficSerializer
-    filterset_fields = ["city", "congestion_level"]
+    filterset_fields = ["congestion_level"]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if self.request.query_params.get("city"):
+            city = resolve_city(self.request)
+            queryset = queryset.filter(city=city) if city else queryset.none()
+        return queryset

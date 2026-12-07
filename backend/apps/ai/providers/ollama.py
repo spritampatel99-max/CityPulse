@@ -20,7 +20,7 @@ class OllamaProvider(BaseAIProvider):
             "messages": messages,
             "stream": False,
         }
-        resp = requests.post(url, json=payload, timeout=120)
+        resp = requests.post(url, json=payload, timeout=300)
         if resp.status_code != 200:
             raise RuntimeError(f"Ollama error {resp.status_code}: {resp.text[:200]}")
         data = resp.json()

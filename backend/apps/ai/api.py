@@ -1,5 +1,6 @@
 """AI chat API endpoints."""
 import logging
+import os
 
 from django.utils import timezone
 from rest_framework import status
@@ -35,19 +36,23 @@ class ProvidersView(APIView):
 
     def get(self, request):
         configured = {
-            "google": bool(__import__("os").environ.get("GOOGLE_AI_STUDIO_API_KEY")),
-            "openrouter": bool(__import__("os").environ.get("OPENROUTER_API_KEY")),
-            "groq": bool(__import__("os").environ.get("GROQ_API_KEY")),
+            "google": bool(os.environ.get("GOOGLE_AI_STUDIO_API_KEY")),
+            "openrouter": bool(os.environ.get("OPENROUTER_API_KEY")),
+            "groq": bool(os.environ.get("GROQ_API_KEY")),
             "ollama": True,  # local, no key needed
         }
+        rows = {row.name: row for row in AIProvider.objects.all()}
         data = []
-        for p in AIProvider.objects.filter(is_active=True):
+        for name in PROVIDERS:
+            row = rows.get(name)
+            if row is not None and not row.is_active:
+                continue
             data.append(
                 {
-                    "name": p.name,
-                    "display_name": p.display_name,
-                    "configured": configured.get(p.name, False),
-                    "requires_key": p.requires_key,
+                    "name": name,
+                    "display_name": row.display_name if row else name.title(),
+                    "configured": configured.get(name, False),
+                    "requires_key": row.requires_key if row else name != "ollama",
                 }
             )
         return Response({"providers": data})

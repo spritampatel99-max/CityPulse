@@ -63,6 +63,7 @@ urlpatterns = [
     path("api/v1/admin/analytics/", AdminAnalyticsView.as_view()),
     path("api/v1/admin/analytics/export/", AnalyticsExportView.as_view()),
     path("api/v1/health/", HealthView.as_view()),
+    path("health/", HealthView.as_view()),
     path("api/v1/live/", LiveView.as_view()),
     path("api/v1/ready/", ReadyView.as_view()),
     path("api/v1/schema/", SpectacularAPIView.as_view(), name="schema"),
