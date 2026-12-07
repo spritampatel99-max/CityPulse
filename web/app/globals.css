@@ -15,6 +15,18 @@
   --destructive-foreground: 0 0% 100%;
   --border: 214 32% 91%;
   --radius: 0.75rem;
+  --font-display: "Bricolage Grotesque Variable", "Segoe UI", system-ui, sans-serif;
+
+  /* Decorative dusk spectrums. Never used for text, state chips or chart
+     series - only for the sky mood field. */
+  --haze-night: #141a52; /* oklch(0.25 0.10 272) */
+  --haze-violet: #4b34c9; /* oklch(0.46 0.22 281) */
+  --haze-magenta: #c4338f; /* oklch(0.57 0.20 346) */
+  --haze-ember: #f0653a; /* oklch(0.67 0.18 37) */
+  --haze-gold: #ffb627; /* oklch(0.82 0.16 78) */
+  --clear-teal: #12a8b8; /* oklch(0.67 0.11 207) */
+  --clear-cyan: #38d1f2; /* oklch(0.80 0.13 216) */
+  --clear-ion: #4f7cff; /* oklch(0.63 0.20 266) */
 }
 
 .dark {
@@ -34,8 +46,82 @@
 * { border-color: hsl(var(--border)); }
 body { background: hsl(var(--background)); color: hsl(var(--foreground)); font-feature-settings: "rlig" 1, "calt" 1; }
 
+/* Display type: the one voice for hero and page titles. */
+.font-display { font-family: var(--font-display); letter-spacing: -0.02em; }
+
+/* The sky mood field. --mix runs 0 (clear) to 1 (heavy haze) and is driven by
+   the air-quality rank from the API, never by hard-coded category names.
+   The interpolation uses the longer hue path on purpose: cyan, periwinkle,
+   pink, coral, gold - the dusk path - never through green. */
+@property --mix {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.sky {
+  --mix: 0;
+  --sky-a: color-mix(in oklch longer hue, var(--clear-cyan), var(--haze-gold) calc(var(--mix) * 100%));
+  --sky-b: color-mix(in oklch longer hue, var(--clear-teal), var(--haze-ember) calc(var(--mix) * 100%));
+  --sky-c: color-mix(in oklch longer hue, var(--clear-ion), var(--haze-magenta) calc(var(--mix) * 100%));
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--haze-night);
+  background-image:
+    radial-gradient(65% 80% at 82% 8%, var(--sky-a) 0%, transparent 66%),
+    radial-gradient(55% 60% at 12% 85%, var(--sky-b) 0%, transparent 62%),
+    radial-gradient(50% 60% at 55% 110%, var(--sky-c) 0%, transparent 65%),
+    linear-gradient(160deg in oklch, hsl(var(--background)), var(--haze-night));
+  transition: --mix 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Static grain tile, blended inside the sky's own stacking context. */
+.sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.1;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+/* Text never sits directly on the sky: this scrim sits between them. */
+.sky-scrim {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(to top, hsl(var(--background)) 0%, hsl(var(--background) / 0.72) 45%, transparent 100%);
+}
+
+/* The feed's heartbeat: one pulse per successful refresh, flat on failure. */
+.pulse-line {
+  position: relative;
+  height: 1px;
+  background: hsl(var(--border));
+  overflow: hidden;
+}
+.pulse-line::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 25%;
+  background: linear-gradient(90deg, transparent, hsl(var(--primary)), transparent);
+  animation: pulse-travel 3.2s linear infinite;
+}
+.pulse-line[data-pulsing="false"]::after { animation: none; opacity: 0; }
+
+@keyframes pulse-travel {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(400%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  .pulse-line::after { animation: none; }
+  .sky { transition: none; }
 }
 
 .leaflet-container { width: 100%; height: 100%; z-index: 0; border-radius: var(--radius); }

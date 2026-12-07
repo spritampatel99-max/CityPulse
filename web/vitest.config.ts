@@ -8,7 +8,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./tests/setup.ts"],
-    include: ["tests/**/*.test.tsx"]
+    include: ["tests/**/*.test.{ts,tsx}"]
   },
   resolve: { alias: { "@": fileURLToPath(new URL("./", import.meta.url)) } }
 });

@@ -1,4 +1,7 @@
+import "@fontsource-variable/bricolage-grotesque";
 import type { Metadata } from "next";
+
+import { MotionProvider } from "@/components/app/motion-provider";
 
 import "./globals.css";
 
@@ -15,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
       <body className="min-h-screen antialiased">
         <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to content</a>
-        {children}
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );
