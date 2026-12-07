@@ -13,7 +13,7 @@ class GroqProvider(BaseAIProvider):
     def chat(self, messages, api_key=None, base_url=None):
         api_key = api_key or os.environ.get("GROQ_API_KEY")
         if not api_key:
-            raise ValueError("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")
+            raise ValueError("GROQ_API_KEY is not configured.")
 
         url = (base_url or "https://api.groq.com/openai/v1") + "/chat/completions"
         headers = {
@@ -21,7 +21,7 @@ class GroqProvider(BaseAIProvider):
             "Content-Type": "application/json",
         }
         payload = {
-            "model": "llama-3.1-8b-instant",
+            "model": os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b"),
             "messages": messages,
             "temperature": 0.7,
         }

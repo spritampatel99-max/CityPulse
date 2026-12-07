@@ -8,6 +8,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.cities.models import City
+from apps.environment.models import AirQualityObservation, WeatherObservation
+from apps.transport.models import TrafficObservation
+
 from .models import AIProvider, ChatMessage, ChatSession
 from .providers.groq import GroqProvider
 from .providers.google import GoogleAIProvider
@@ -15,6 +19,52 @@ from .providers.ollama import OllamaProvider
 from .providers.openrouter import OpenRouterProvider
 
 logger = logging.getLogger(__name__)
+
+SYSTEM_PROMPT = (
+    "You are CityPulse's city assistant for residents and city staff. "
+    "Answer using only the city data supplied below, plus general reasoning that does not invent facts. "
+    "Rules: never invent numbers, statistics or addresses; if a value is unavailable, say so and why; "
+    "always name the source and how fresh the data is; missing is not zero; "
+    "never compute or estimate an AQI - only repeat it if the data provides it."
+)
+
+
+def _city_context(city) -> str:
+    """Current stored city readings, with source and freshness for the model."""
+    lines = [f"City: {city.name}, {city.country_name or ''} (timezone {city.timezone})."]
+    weather = WeatherObservation.objects.filter(city=city).select_related("provider").order_by("-retrieved_at").first()
+    if weather and weather.temperature_c is not None:
+        provider = weather.provider.name if weather.provider else "unknown provider"
+        lines.append(
+            f"Weather [{weather.data_source}, {provider}, retrieved {weather.retrieved_at.isoformat()}]: "
+            f"temperature {weather.temperature_c} C, humidity {weather.humidity_percent}%, wind {weather.wind_speed_kmh} km/h."
+        )
+    else:
+        lines.append("Weather: unavailable - no stored reading.")
+    readings = (
+        AirQualityObservation.objects.filter(station__city=city)
+        .exclude(value__isnull=True)
+        .select_related("station")
+        .order_by("-measured_at")[:12]
+    )
+    if readings:
+        parts = [
+            f"{reading.parameter} {reading.value} {reading.unit} at {reading.station.name} "
+            f"(measured {reading.measured_at.isoformat()}, source {reading.data_source})"
+            for reading in readings
+        ]
+        lines.append("Air quality (latest stored readings): " + "; ".join(parts) + ".")
+    else:
+        lines.append("Air quality: unavailable - no stored readings.")
+    traffic = TrafficObservation.objects.filter(city=city).order_by("-observed_at").first()
+    if traffic:
+        lines.append(
+            f"Traffic [{traffic.data_source}, observed {traffic.observed_at.isoformat()}]: "
+            f"{traffic.congestion_level} on {traffic.road_name or 'city roads'}, speed {traffic.speed_kmh} km/h."
+        )
+    else:
+        lines.append("Traffic: unavailable - no verified live source.")
+    return "\n".join(lines)
 
 PROVIDERS = {
     "google": GoogleAIProvider,
@@ -104,8 +154,12 @@ class ChatView(APIView):
         # Save user message
         ChatMessage.objects.create(session=session, role="user", content=message)
 
-        # Build message history
-        history = [
+        # Build message history, grounded in the city's stored data.
+        city = request.user.city or City.objects.filter(is_active=True).order_by("id").first()
+        system = SYSTEM_PROMPT
+        if city is not None:
+            system = f"{SYSTEM_PROMPT}\n\nCurrent city data:\n{_city_context(city)}"
+        history = [{"role": "system", "content": system}] + [
             {"role": m.role, "content": m.content}
             for m in session.messages.all().order_by("created_at")
         ]

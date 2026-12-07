@@ -13,7 +13,7 @@ class OpenRouterProvider(BaseAIProvider):
     def chat(self, messages, api_key=None, base_url=None):
         api_key = api_key or os.environ.get("OPENROUTER_API_KEY")
         if not api_key:
-            raise ValueError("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")
+            raise ValueError("OPENROUTER_API_KEY is not configured.")
 
         url = (base_url or "https://openrouter.ai/api/v1") + "/chat/completions"
         headers = {
