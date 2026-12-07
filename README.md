@@ -141,3 +141,9 @@ Session authentication with HttpOnly/Secure/SameSite cookies, CSRF protection, r
 - `docs/TESTING.md` – test strategy and coverage
 - `docs/OPERATIONS.md` – logging, monitoring, alerts
 - `docs/VERIFICATION.md` – exactly what was verified in this build
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
