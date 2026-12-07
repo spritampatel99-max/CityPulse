@@ -10,7 +10,7 @@ cryptography==51.*
 argon2-cffi==23.*
 whitenoise==6.*
 gunicorn==22.*
-celery==5.4.*
+celery==5.7.*
 redis==5.*
 pytest==9.*
 pytest-django==4.*
