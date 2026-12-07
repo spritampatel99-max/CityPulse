@@ -131,13 +131,13 @@ jobs:
         working-directory: web
         run: npm audit --omit=dev --audit-level=high
       - name: SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@v0.24.4
         with:
           path: .
           format: spdx-json
           artifact-name: citypulse-sbom.spdx.json
       - name: Vulnerability scan (Trivy)
-        uses: aquasecurity/trivy-action@0.24.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
