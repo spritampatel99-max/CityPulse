@@ -1,0 +1,15 @@
+cmake_minimum_required(VERSION 3.18)
+project(citypulse_sensor C)
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+
+add_library(citypulse_sensor STATIC citypulse_sensor.c)
+target_include_directories(citypulse_sensor PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+if(NOT WIN32)
+  target_link_libraries(citypulse_sensor PUBLIC m)
+endif()
+
+enable_testing()
+add_executable(test_sensor tests/test_sensor.c)
+target_link_libraries(test_sensor PRIVATE citypulse_sensor)
+add_test(NAME sensor_parser COMMAND test_sensor)

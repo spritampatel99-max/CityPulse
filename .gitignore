@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+*.sqlite3
+
+# Node
+node_modules/
+.next/
+out/
+dist/
+.eslintcache
+
+# Build / native
+build/
+cmake-build-*/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.pyd
+
+# Secrets / env
+.env
+.env.*
+!.env.example
+.secrets/
+*.pem
+*.key
+
+# Logs / OS
+*.log
+.DS_Store
+Thumbs.db
