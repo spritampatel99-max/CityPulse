@@ -18,12 +18,13 @@ class CityEvent(UUIDModel, TimeStampedModel):
     longitude = models.DecimalField(max_digits=11, decimal_places=7, null=True, blank=True)
     organizer = models.CharField(max_length=150, blank=True)
     source = models.CharField(max_length=100, blank=True)
+    external_id = models.CharField(max_length=255, blank=True, default="")
     status = models.CharField(max_length=30, default="scheduled")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="events_created")
 
     class Meta:
         ordering = ["start_at"]
-        indexes = [models.Index(fields=["city", "start_at", "status"])]
+        indexes = [models.Index(fields=["city", "start_at", "status"]), models.Index(fields=["source", "external_id"])]
 
 
 class Announcement(UUIDModel, TimeStampedModel):
