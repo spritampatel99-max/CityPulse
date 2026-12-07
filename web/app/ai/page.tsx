@@ -46,17 +46,6 @@ export default function AIPage() {
     scrollToBottom();
   }, [messages]);
 
-  const fetchProviders = useCallback(async () => {
-    try {
-      const data = await api.get<{ providers: Provider[] }>("/ai/providers/");
-      setProviders(data.providers);
-      const configured = data.providers.find((p) => p.configured);
-      if (configured && selectedProvider === "ollama") setSelectedProvider(configured.name);
-    } catch {
-      setProviders([]);
-    }
-  }, []);
-
   const fetchSessions = useCallback(async () => {
     try {
       const data = await api.get<{ sessions: Session[] }>("/ai/sessions/");
@@ -67,9 +56,28 @@ export default function AIPage() {
   }, []);
 
   useEffect(() => {
-    fetchProviders();
-    fetchSessions();
-  }, [fetchProviders, fetchSessions]);
+    let active = true;
+    void (async () => {
+      try {
+        const data = await api.get<{ providers: Provider[] }>("/ai/providers/");
+        if (!active) return;
+        setProviders(data.providers);
+        const configured = data.providers.find((p) => p.configured);
+        setSelectedProvider((current) => (configured && current === "ollama" ? configured.name : current));
+      } catch {
+        if (active) setProviders([]);
+      }
+      try {
+        const data = await api.get<{ sessions: Session[] }>("/ai/sessions/");
+        if (active) setSessions(data.sessions);
+      } catch {
+        if (active) setSessions([]);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const loadSession = (id: number) => {
     setCurrentSessionId(id);

@@ -1,13 +1,13 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Input } from "@/components/ui/input";
 
 export function SearchBar({ value, onChange, placeholder = "Search", onSubmit }: { value?: string; onChange?: (value: string) => void; placeholder?: string; onSubmit?: (value: string) => void }) {
-  const [query, setQuery] = useState(value ?? "");
-  useEffect(() => setQuery(value ?? ""), [value]);
+  const [internal, setInternal] = useState("");
+  const query = value ?? internal;
   return (
     <form
       role="search"
@@ -24,7 +24,7 @@ export function SearchBar({ value, onChange, placeholder = "Search", onSubmit }:
         placeholder={placeholder}
         value={query}
         onChange={(event) => {
-          setQuery(event.target.value);
+          setInternal(event.target.value);
           onChange?.(event.target.value);
         }}
       />

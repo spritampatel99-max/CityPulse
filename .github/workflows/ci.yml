@@ -58,6 +58,10 @@ jobs:
       - name: Migrate
         working-directory: backend
         run: python manage.py migrate --noinput
+      - name: Grant test database privileges
+        env:
+          MYSQL_PWD: ci-root-password
+        run: mysql -h 127.0.0.1 -u root -e "GRANT ALL PRIVILEGES ON *.* TO 'citypulse'@'%'; FLUSH PRIVILEGES;"
       - name: Tests
         working-directory: backend
         run: pytest

@@ -13,11 +13,11 @@ export function useApi<T>(path: string | null) {
   const reload = useCallback(() => setVersion((value) => value + 1), []);
 
   useEffect(() => {
-    if (!path) {
-      setLoading(false);
-      return;
-    }
+    if (!path) return;
     let active = true;
+    // Resetting request state before firing the fetch is intentional; the
+    // setState calls below happen in the promise callbacks, not synchronously.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     setError(null);
     api.get<T>(path).then(
@@ -35,5 +35,5 @@ export function useApi<T>(path: string | null) {
     };
   }, [path, version]);
 
-  return { data, error, loading, reload, setData };
+  return { data, error, loading: path ? loading : false, reload, setData };
 }
