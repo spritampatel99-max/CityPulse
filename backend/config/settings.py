@@ -165,8 +165,9 @@ EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "CityPulse <no-reply@localhost>")
 
-REDIS_URL = env("REDIS_URL")
-if REDIS_URL:
+REDIS_URL = (env("REDIS_URL") or "").strip()
+_REDIS_DISABLED = REDIS_URL.lower() in {"", "none", "disabled", "false", "0", "locmem"}
+if not _REDIS_DISABLED:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}}
 else:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
