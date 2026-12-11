@@ -20,7 +20,10 @@ class OllamaProvider(BaseAIProvider):
             "messages": messages,
             "stream": False,
         }
-        resp = requests.post(url, json=payload, timeout=300)
+        try:
+            resp = requests.post(url, json=payload, timeout=300)
+        except requests.RequestException as exc:
+            raise RuntimeError(f"Could not reach Ollama at {base_url}. Start Ollama and pull a model (e.g. ollama pull {model}), or configure another provider in config/api-keys.env. ({exc})") from exc
         if resp.status_code != 200:
             raise RuntimeError(f"Ollama error {resp.status_code}: {resp.text[:200]}")
         data = resp.json()

@@ -12,6 +12,7 @@ from apps.cities.api import CityViewSet, DepartmentViewSet, LocationViewSet, Pub
 from apps.complaints.api import ComplaintCategoryAdminViewSet, ComplaintCategoryViewSet, ComplaintViewSet
 from apps.core.api import SystemSettingViewSet
 from apps.core.views import HealthView, LiveView, ReadyView
+from apps.core.config_status import ConfigStatusView
 from apps.emergency.api import EmergencyServiceViewSet
 from apps.environment.api import AirQualityCurrentView, AirQualityHistoryView, AirQualityStationsView, WeatherCurrentView, WeatherForecastView, WeatherHistoryView
 from apps.events.api import AnnouncementViewSet, EventViewSet
@@ -66,6 +67,7 @@ urlpatterns = [
     path("api/v1/admin/analytics/export/", AnalyticsExportView.as_view()),
     path("api/v1/health/", HealthView.as_view()),
     path("health/", HealthView.as_view()),
+    path("api/v1/config/status/", ConfigStatusView.as_view()),
     path("api/v1/live/", LiveView.as_view()),
     path("api/v1/ready/", ReadyView.as_view()),
     path("api/v1/schema/", SpectacularAPIView.as_view(), name="schema"),

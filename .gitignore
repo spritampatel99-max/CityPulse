@@ -40,3 +40,10 @@ cmake-build-*/
 *.log
 .DS_Store
 Thumbs.db
+
+# Local real API keys (never commit)
+config/api-keys.local.env
+config/*.local.env
+backend/.env
+web/.env.local
+

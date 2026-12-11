@@ -7,7 +7,7 @@ import { AppShell } from "@/components/app/app-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { ApiError, api } from "@/lib/api";
+import { ApiError, BASE_URL, api } from "@/lib/api";
 
 interface Provider {
   name: string;
@@ -175,7 +175,7 @@ export default function AIPage() {
                 </p>
               ) : !hasConfigured && !ollamaAvailable ? (
                 <p className="text-xs text-muted-foreground">
-                  No provider keys configured. Add GOOGLE_AI_STUDIO_API_KEY, OPENROUTER_API_KEY, or GROQ_API_KEY to backend/.env. Ollama runs locally at http://localhost:11434.
+                  No provider keys configured. Open config/api-keys.env (or copy to config/api-keys.local.env), paste your AI key (GOOGLE_AI_STUDIO_API_KEY / OPENROUTER_API_KEY / GROQ_API_KEY), then restart the backend. Ollama works locally at http://localhost:11434 with no key.
                 </p>
               ) : null}
             </CardContent>

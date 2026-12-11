@@ -3,10 +3,30 @@ import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+# Repo root (holds /config/api-keys.env). BASE_DIR is /backend.
+REPO_ROOT = BASE_DIR.parent
 
 
-def _load_env_file(path):
-    """Load KEY=VALUE lines from an env file without overriding exported vars."""
+_PLACEHOLDERS = {
+    "",
+    "change-me",
+    "change-me-to-a-long-random-string",
+    "change-me-to-a-long-random-value",
+    "your-key-here",
+    "your-api-key-here",
+    "xxx",
+}
+
+
+def _load_env_file(path, override=False):
+    """Load KEY=VALUE lines from an env file.
+
+    override=False: never clobber variables already exported by the
+    environment/container - safe for production.
+    override=True: file values win over unset/placeholder env vars, but a
+    real (non-placeholder) env var still wins. Placeholder values in the file
+    are never forced over an existing value.
+    """
     try:
         with open(path, encoding="utf-8") as handle:
             for line in handle:
@@ -14,12 +34,54 @@ def _load_env_file(path):
                 if not line or line.startswith("#") or "=" not in line:
                     continue
                 key, value = line.split("=", 1)
-                os.environ.setdefault(key.strip(), value.strip())
+                key, value = key.strip(), value.strip()
+                if not key:
+                    continue
+                if override:
+                    # never force a placeholder from the file
+                    if value.strip() in _PLACEHOLDERS:
+                        os.environ.setdefault(key, value)
+                        continue
+                    current = os.environ.get(key)
+                    # real (non-placeholder) env vars still win; only fill missing/placeholder
+                    if current is None or current.strip() in _PLACEHOLDERS:
+                        os.environ[key] = value
+                    # else: keep the real exported value
+                else:
+                    os.environ.setdefault(key, value)
     except FileNotFoundError:
         pass
 
 
-_load_env_file(BASE_DIR / ".env")
+# Load order (later files override only missing/placeholder values):
+# 1) backend/.env                    (legacy/local)
+# 2) config/api-keys.env             (DEFAULT holder - paste keys here)
+# 3) config/api-keys.local.env       (real secrets, gitignored) - recommended
+# 4) CITYPULSE_KEYS_FILE / CITYPULSE_CONFIG_DIR (optional explicit path)
+_config_candidates = [
+    (BASE_DIR / ".env", False),
+    (REPO_ROOT / "config" / "api-keys.env", True),
+    (REPO_ROOT / "config" / "api-keys.local.env", True),
+    (Path.cwd() / "config" / "api-keys.env", True),
+    (Path.cwd() / "config" / "api-keys.local.env", True),
+]
+_explicit = os.environ.get("CITYPULSE_KEYS_FILE")
+if _explicit:
+    _config_candidates.append((Path(_explicit), True))
+_config_dir = os.environ.get("CITYPULSE_CONFIG_DIR")
+if _config_dir:
+    _config_candidates.append((Path(_config_dir) / "api-keys.env", True))
+    _config_candidates.append((Path(_config_dir) / "api-keys.local.env", True))
+_seen = set()
+for _env_path, _override in _config_candidates:
+    try:
+        _key = str(_env_path.resolve())
+    except Exception:
+        _key = str(_env_path)
+    if _key in _seen:
+        continue
+    _seen.add(_key)
+    _load_env_file(_env_path, override=_override)
 
 
 def env(name, default=None):

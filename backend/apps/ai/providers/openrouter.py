@@ -13,7 +13,7 @@ class OpenRouterProvider(BaseAIProvider):
     def chat(self, messages, api_key=None, base_url=None):
         api_key = api_key or os.environ.get("OPENROUTER_API_KEY")
         if not api_key:
-            raise ValueError("OPENROUTER_API_KEY is not configured.")
+            raise ValueError("OPENROUTER_API_KEY is not configured. Add it to config/api-keys.env (or config/api-keys.local.env) and restart the backend.")
 
         url = (base_url or "https://openrouter.ai/api/v1") + "/chat/completions"
         headers = {
@@ -23,7 +23,7 @@ class OpenRouterProvider(BaseAIProvider):
             "X-Title": "CityPulse",
         }
         payload = {
-            "model": "openrouter/auto",
+            "model": os.environ.get("OPENROUTER_MODEL", "openrouter/auto"),
             "messages": messages,
             "temperature": 0.7,
         }

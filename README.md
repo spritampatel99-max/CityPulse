@@ -39,7 +39,18 @@ CityPulse/
 
 ## Quick start (development)
 
-### Backend (MySQL + Redis expected)
+### 1) Configure API keys (one file)
+
+All keys/secrets live in one place: **config/api-keys.env** (a committed template with every key).
+
+1. Open config/api-keys.env and paste your keys (AI providers, OpenAQ, DB password, etc.).
+2. For real secrets, copy it to config/api-keys.local.env (gitignored) and put real values there:
+   - cp config/api-keys.env config/api-keys.local.env  (or copy in Explorer)
+3. Restart the backend. Check what is configured (no secrets revealed): GET /api/v1/config/status/.
+
+> The app runs without most keys. Missing data shows as **unavailable** (never faked). AI chat works locally with **Ollama** (no key) if you run ollama pull llama3.2.
+
+### 2) Backend (MySQL + Redis expected)
 
 ```powershell
 cd backend
@@ -73,7 +84,7 @@ $env:NEXT_PUBLIC_API_BASE_URL="http://localhost:8000/api/v1"
 npm run dev
 ```
 
-Open http://localhost:3000. API docs: http://localhost:8000/api/v1/docs/.
+Open http://localhost:3000. API docs: http://localhost:8000/api/v1/docs/. Config status (no secrets): http://localhost:8000/api/v1/config/status/.
 
 ### Docker Compose
 
