@@ -3,7 +3,7 @@ djangorestframework==3.18.*
 django-filter==26.*
 django-cors-headers==4.*
 drf-spectacular==0.30.*
-django-prometheus==2.5.*
+django-prometheus==2.4.*
 requests==2.34.*
 PyMySQL==1.2.*
 cryptography==51.*
